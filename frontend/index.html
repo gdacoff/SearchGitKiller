@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SearchGitKiller</title>
+    <link rel="icon" type="image/jpeg" href="sgk_logo.jfif">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключаем файл со стилями -->
+    <link rel="stylesheet" href="style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<!-- Наш холст для живого фона -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Полноценная шапка (Header) -->
+<header class="main-header">
+
+    <!-- Логотип + Текст -->
+    <div id="home-logo" class="header-logo">
+        <img src="sgk_logo.jfif" alt="SGK Logo" class="sgk-brand-icon">
+        <span id="home-logo-text">SGK - Проф.ГитХаб Поиск</span>
+    </div>
+
+    <nav class="header-nav">
+        <!-- О проекте -->
+        <div class="nav-item-container">
+            <a href="#" id="nav-about">О проекте</a>
+            <div class="nav-tooltip" id="tt-about">Здесь будет лор проекта: кто мы такие, как работает ИИ-модель и зачем мы убиваем стандартный поиск ГитХаба.</div>
+        </div>
+
+        <!-- Топ софты -->
+        <div class="nav-item-container">
+            <a href="#" id="nav-top-soft">Топ софты</a>
+            <div class="nav-tooltip" id="tt-top">Топ-лист будет скоро собран на основе оценок и рекомендаций пользователей.</div>
+        </div>
+
+        <!-- Документация -->
+        <div class="nav-item-container">
+            <a href="#" id="nav-docs">Документация</a>
+            <div class="nav-tooltip" id="tt-docs">Раздел для разработчиков. В будущем здесь появится API для интеграции нашего ИИ-поиска в ваши скрипты.</div>
+        </div>
+    </nav>
+    <div class="header-actions">
+        <!-- НОВОЕ: Кнопка поддержки -->
+        <button id="supportBtnToggle" class="support-toggle-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span id="supportBtnText">Поддержка</span>
+        </button>
+
+        <button id="langToggleBtn" class="lang-toggle-btn">EN</button>
+        <!-- ... старые кнопки Вход и Профиль ... -->
+
+        <!-- Старая кнопка входа -->
+        <button id="loginBtn" class="top-login-btn">Вход</button>
+
+        <!-- НОВОЕ: Скрытая кнопка профиля с аватаркой (ИСПРАВЛЕНО) -->
+        <button id="profileBtn" class="top-login-btn" style="display: none; align-items: center; gap: 10px; padding: 6px 15px;">
+            <img id="header-avatar" src="" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #00d0ff;">
+            <span id="header-name" style="font-size: 15px; font-weight: bold;">Имя</span>
+        </button>
+    </div>
+</header>
+
+
+<!-- Темный фон и само окно авторизации (изначально скрыто) -->
+<div id="loginModal" class="modal-overlay">
+    <div class="modal-content"> <!-- ОКНО НАЧИНАЕТСЯ ЗДЕСЬ -->
+        <!-- Новый холст специально для окна -->
+        <canvas id="modal-canvas"></canvas>
+
+        <span id="closeModal" class="close-btn">&times;</span>
+        <h2>Вход в систему</h2>
+
+        <div class="auth-options">
+            <button class="auth-btn google">Вход через Google</button>
+
+            <button class="auth-btn github">Вход через GitHub</button>
+
+            <button class="auth-btn telegram disabled" disabled>Вход через Telegram (Недоступно)</button>
+
+            <!-- Линия с текстом "или" -->
+            <div class="auth-divider"><span>или</span></div>
+
+            <!-- Форма для почты (Отключена до покупки сервера) -->
+            <form id="emailAuthForm" class="email-auth-form" style="opacity: 0.5; pointer-events: none;">
+                <input type="email" id="auth-email" placeholder="Ваша почта (например, @mail.ru)" disabled>
+                <button type="button" class="auth-btn email-btn disabled" disabled>Получить код (Недоступно)</button>
+            </form>
+        </div>
+
+        <!-- Ввод кода (Шаг 2 - изначально скрыт) -->
+        <div id="emailCodeStep" class="email-code-step" style="display: none;">
+            <p class="code-instructions">Код отправлен! Действителен: <span id="code-lifetime">05:00</span></p>
+
+            <!-- Поле для 6 цифр -->
+            <input type="text" id="auth-code" placeholder="------" maxlength="6" autocomplete="off">
+
+            <button class="auth-btn email-btn" id="confirmCodeBtn">Подтвердить</button>
+
+            <!-- Кнопка повторной отправки (изначально заблокирована) -->
+            <button class="auth-btn email-btn disabled" id="resendCodeBtn" disabled>Отправить еще раз (60с)</button>
+
+            <!-- Прыгающий Гитхаб-кот (Пасхалка) -->
+            <div class="jumping-github" id="jelly-github">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.192.694.801.576C20.565 21.795 24 17.298 24 12c0-6.627-5.373-12-12-12z"/>
+                </svg>
+            </div>
+        </div>
+    </div> <!-- ВОТ ТЕПЕРЬ ЗАКРЫВАЕМ ОКНО ЛОГИНА -->
+</div> <!-- ЗАКРЫВАЕМ ТЕМНЫЙ ФОН ЛОГИНА -->
+
+<!-- Темный фон и окно Профиля (изначально скрыто) -->
+<div id="profileModal" class="modal-overlay">
+    <div class="modal-content">
+        <!-- Холст для красивого фона -->
+        <canvas id="profile-modal-canvas" class="modal-bg-canvas"></canvas>
+
+        <span id="closeProfileModal" class="close-btn">&times;</span>
+        <h2>Ваш профиль</h2>
+
+        <div style="position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 15px;">
+            <!-- Аватарка -->
+            <img id="profile-avatar" src="" alt="Avatar" style="width: 90px; height: 90px; border-radius: 50%; border: 2px solid #00d0ff; box-shadow: 0 0 15px rgba(0, 208, 255, 0.4);">
+
+            <!-- Имя и Почта -->
+            <div style="text-align: center;">
+                <h3 id="profile-name" style="margin: 0; color: #fff; font-size: 22px;">Имя</h3>
+                <p id="profile-email" style="margin: 5px 0 0 0; color: #88c0d0; font-family: 'Courier New', monospace;">email@example.com</p>
+            </div>
+
+            <!-- Статистика -->
+            <div style="width: 100%; background: rgba(18, 18, 18, 0.6); border: 1px solid rgba(0, 208, 255, 0.2); border-radius: 8px; padding: 15px; margin-top: 10px; text-align: left; box-sizing: border-box;">
+                <p style="margin: 0 0 10px 0; color: #ccc;">📥 Отправлено проектов: <span style="color:#00d0ff; font-weight: bold;">0</span></p>
+                <p style="margin: 0; color: #ccc;">⭐ В избранном: <span style="color:#00d0ff; font-weight: bold;">0</span></p>
+            </div>
+
+            <!-- Кнопка выхода (используем стиль гугл-кнопки для красного цвета) -->
+            <button id="logoutBtn" class="auth-btn google" style="margin-top: 20px;">Выйти из аккаунта</button>
+        </div>
+    </div>
+</div>
+
+<!-- Темный фон и окно выбора поддержки (изначально скрыто) -->
+<div id="supportModal" class="modal-overlay">
+    <div class="modal-content">
+        <!-- Холст для красивого фона с точками -->
+        <canvas id="support-modal-canvas" class="modal-bg-canvas"></canvas>
+
+        <span id="closeSupportModal" class="close-btn">&times;</span>
+        <h2 id="supportModalTitle" style="margin-bottom: 20px;">Служба поддержки</h2>
+
+        <div class="auth-options" style="margin-top: 10px; width: 100%;">
+            <!-- Кнопка 1: Telegram -->
+            <a href="https://t.me/Search_Git_Killer_Support_Bot" target="_blank" style="text-decoration: none; width: 100%;">
+                <button class="auth-btn telegram" id="supportTgBtn">В Telegram боте ✈️</button>
+            </a>
+
+            <div class="auth-divider"><span>или</span></div>
+
+            <!-- Кнопка 2: На сайте -->
+            <button class="auth-btn google" id="supportSiteBtn">Прямо на сайте (Скоро)</button>
+        </div>
+
+        <!-- НОВОЕ: Крутящийся значок GitHub в самом низу -->
+        <div class="support-github-spinner">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.192.694.801.576C20.565 21.795 24 17.298 24 12c0-6.627-5.373-12-12-12z"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<!-- Темный фон и окно отправки проекта (изначально скрыто) -->
+<div id="submitProjectModal" class="modal-overlay">
+    <div class="modal-content project-modal">
+        <!-- ДОБАВЛЕН ХОЛСТ ДЛЯ ФОНА -->
+        <canvas id="submit-modal-canvas" class="modal-bg-canvas"></canvas>
+
+        <span id="closeSubmitModal" class="close-btn">&times;</span>
+        <h2>Добавить проект</h2>
+        <!-- ... остальная форма без изменений ... -->
+
+        <form id="submitProjectForm" class="submit-form">
+            <input type="text" id="proj-name" placeholder="Название проекта (обязательно)" required>
+
+            <textarea id="proj-desc" placeholder="Описание (не менее 100 символов)" minlength="100" required></textarea>
+
+            <input type="text" id="proj-tags" placeholder="Теги (через запятую, необязательно)">
+
+            <select id="proj-category" required>
+                <option value="" disabled selected>Выберите категорию (обязательно)</option>
+                <option value="vpn">VPN / Прокси</option>
+                <option value="osint">OSINT</option>
+                <option value="bypass">Обход блокировок</option>
+                <option value="scripts">Скрипты / Утилиты</option>
+                <option value="other">Другое</option>
+            </select>
+
+            <input type="url" id="proj-link" placeholder="Ссылка (обязательно)" required>
+
+            <!-- Используем стили синей кнопки из окна входа -->
+            <button type="submit" class="auth-btn telegram" style="margin-top: 15px;">Отправить на рассмотрение</button>
+        </form>
+    </div>
+</div>
+
+<!-- Темный фон и БОЛЬШОЕ ОКНО ПОДРОБНОСТЕЙ -->
+<div id="projectDetailsModal" class="modal-overlay">
+    <div class="modal-content details-modal">
+        <canvas id="details-modal-canvas" class="modal-bg-canvas"></canvas>
+        <span id="closeDetailsModal" class="close-btn">&times;</span>
+
+        <div class="details-layout" style="width: 100%;">
+            <h2 id="details-title">Загрузка...</h2>
+
+            <div style="display: flex; gap: 30px; margin-bottom: 40px;">
+                <div style="flex: 1; background: rgba(18,18,18,0.6); padding: 20px; border-radius: 8px; border-left: 3px solid #00d0ff;">
+                    <h3 style="color: #00d0ff; margin-top: 0;">👍 Плюсы</h3>
+                    <ul id="details-pros" style="color: #ccc; line-height: 1.6; padding-left: 20px;"></ul>
+                </div>
+                <div style="flex: 1; background: rgba(18,18,18,0.6); padding: 20px; border-radius: 8px; border-left: 3px solid #ff4d4d;">
+                    <h3 style="color: #ff4d4d; margin-top: 0;">👎 Проблемы</h3>
+                    <ul id="details-cons" style="color: #ccc; line-height: 1.6; padding-left: 20px;"></ul>
+                </div>
+            </div>
+
+
+
+            <h3 style="color: #88c0d0; text-align: center;">Статистика упоминаний за неделю</h3>
+            <div style="width: 100%; height: 400px; background: rgba(18,18,18,0.6); padding: 20px; border-radius: 12px; box-sizing: border-box;">
+                <canvas id="statsChart"></canvas>
+            </div>
+
+            <div id="versions-table-container" style="width: 100%; margin-top: 20px; opacity: 0; transform: translateY(20px); transition: all 0.8s ease;"></div>
+
+            <!-- НОВЫЙ БЛОК: Технологический стек -->
+            <h3 id="lang-title" style="color: #88c0d0; text-align: center; margin-top: 50px; opacity: 0; transition: 0.5s;">Технологический стек</h3>
+            <div id="languages-container" style="width: 100%; margin-bottom: 30px; opacity: 0; transform: translateY(20px); transition: all 0.8s ease; display: flex; flex-direction: column; align-items: center;">
+
+                <!-- Круговая диаграмма (Бублик) -->
+                <div style="width: 500px; height: 500px; margin-bottom: 25px;">
+                    <canvas id="langChart"></canvas>
+                </div>
+
+                <!-- Легенда (оставляем старую) -->
+                <div class="lang-legend" id="lang-legend"></div>
+            </div>
+        </div> <!-- ЗАКРЫВАЕМ details-layout ЗДЕСЬ, ПОСЛЕ ЯЗЫКОВ -->
+    </div>
+</div>
+
+<h1>SearchGitKiller</h1>
+
+<!-- Монолитная ссылка: текст (в span), точка и иконка -->
+<p class="subheadline">Аналоговый поисковик репозиториев и проектов
+    <a href="https://github.com" target="_blank" class="github-link">
+        <span class="github-text">ГитХаб</span>.<svg class="github-icon" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.192.694.801.576C20.565 21.795 24 17.298 24 12c0-6.627-5.373-12-12-12z"/>
+    </svg>
+    </a>
+</p>
+
+<div class="search-container">
+    <input type="text" id="searchInput" placeholder="Что ищем? (например, vpn)">
+    <button id="searchBtn">Найти</button>
+</div>
+
+<!-- Контейнер дисклеймера с всплывающим окном -->
+<div class="disclaimer-container">
+    <p id="searchDisclaimer" class="search-disclaimer">
+        * Поиск может работать нестабильно из-за ограниченных и экспериментальных возможностей
+    </p>
+    <!-- Само окно подсказки (спрятано) -->
+    <div class="disclaimer-tooltip">
+        <h4 id="disclaimerTitle">Почему так?</h4>
+        <p id="disclaimerText">Поиск работает на локальной ИИ-модели (Qwen 3B), которая вычисляет векторные смыслы, а не просто ищет точные совпадения букв. Редкий сленг может теряться, а база находится в тестовом режиме.</p>
+    </div>
+</div>
+
+<!-- Реальные быстрые теги (теперь СНИЗУ) -->
+<div class="quick-tags">
+    <span class="tag">#vpn</span>
+    <span class="tag">#proxy</span>
+    <span class="tag">#adblock</span>
+    <span class="tag">#security</span>
+</div>
+
+<!-- НОВЫЙ БЛОК: Быстрые результаты (плиткой) -->
+<div id="quick-results" class="quick-results-container">
+    <h3 class="results-title">Лучшие совпадения:</h3>
+
+    <!-- Контейнер для карточек (теперь пустой, ждет данные из БД) -->
+    <div class="cards-wrapper" id="quick-cards-wrapper">
+
+    </div>
+
+    <!-- Кнопка перехода к полному поиску -->
+    <button id="show-more-btn" class="show-more-btn">Не то? Все доступные результаты ➔</button>
+</div>
+
+<!-- ПОЛНАЯ СТРАНИЦА РЕЗУЛЬТАТОВ (скрыта по умолчанию) -->
+<div id="full-results-page" class="full-results-container">
+    <div class="full-results-header">
+        <h2>Результаты по запросу: <span id="search-query-display"></span></h2>
+        <button id="back-to-search-btn" class="back-btn">🡠 Назад к поиску</button>
+    </div>
+
+    <!-- Сетка карточек (теперь пустая, ждет данные из БД) -->
+    <div class="full-cards-grid" id="full-cards-wrapper">
+
+    </div>
+
+    <!-- Текстовая ссылка добавления проекта (остается под сеткой) -->
+    <div class="submit-project-prompt">
+        <span id="open-submit-modal-btn">Ничего не нашли? Напишите ваш проект ➔</span>
+    </div>
+
+</div> <!-- Закрывающий тег full-results-page -->
+
+<!-- Кнопка вызова клавиатуры снизу -->
+<div id="keyboard-toggle" class="keyboard-toggle">
+    <span class="icon">⌨️</span>
+</div>
+
+<!-- НОВОЕ: Плавающая кнопка "Добавить проект" (Справа снизу) -->
+<button id="floating-add-btn" class="floating-add-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="plus-icon">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    <span id="floating-add-text" class="floating-add-text">Добавить проект</span>
+</button>
+
+<!-- Сама виртуальная клавиатура (спрятана внизу) -->
+<div id="virtual-keyboard" class="virtual-keyboard">
+    <span id="close-keyboard" class="close-btn">&times;</span>
+
+    <div class="keyboard-row">
+        <button class="key char-key">q</button><button class="key char-key">w</button><button class="key char-key">e</button><button class="key char-key">r</button><button class="key char-key">t</button><button class="key char-key">y</button><button class="key char-key">u</button><button class="key char-key">i</button><button class="key char-key">o</button><button class="key char-key">p</button>
+    </div>
+    <div class="keyboard-row">
+        <button class="key char-key">a</button><button class="key char-key">s</button><button class="key char-key">d</button><button class="key char-key">f</button><button class="key char-key">g</button><button class="key char-key">h</button><button class="key char-key">j</button><button class="key char-key">k</button><button class="key char-key">l</button>
+    </div>
+    <div class="keyboard-row">
+        <button class="key special-key" id="key-shift">⇧</button>
+        <button class="key char-key">z</button><button class="key char-key">x</button><button class="key char-key">c</button><button class="key char-key">v</button><button class="key char-key">b</button><button class="key char-key">n</button><button class="key char-key">m</button>
+        <button class="key special-key" id="key-backspace">⌫</button>
+    </div>
+    <div class="keyboard-row">
+        <button class="key special-key" id="key-lang">EN</button>
+        <button class="key special-key space-key" id="key-space">Пробел</button>
+        <button class="key special-key" id="key-enter">↵</button>
+    </div>
+</div>
+<script src="app.js"></script>
+<!-- Версия сайта (Слева снизу) -->
+<div class="version-container">
+    <div class="site-version">v1.0.0 Beta</div>
+    <!-- Само всплывающее окно -->
+    <div class="version-tooltip" id="tt-version">Проект находится в стадии бета-тестирования. Сейчас на сайте могут встречаться баги и мелкие недоработки, но мы каждый день развиваем поиск, исправляем ошибки и делаем наш проект лучше! </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Database
+projects.db
+projects.db-shm
+projects.db-wal
+*.db
+*.db-shm
+*.db-wal
+
+# Environment & Secrets
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Dumps / Temporary
+all_code.txt

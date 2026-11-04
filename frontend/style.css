@@ -1,0 +1,1518 @@
+body {
+    background-color: #02040a; /* Подстраховка для краев экрана */
+    background-image: radial-gradient(circle at 50% -20%, #0d2847 0%, #09121c 50%, #02040a 100%);
+    background-attachment: fixed; /* Фон и градиент стоят на месте при скролле */
+    color: #00d0ff;
+    font-family: 'Courier New', Courier, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 15vh;
+    min-height: 100vh;
+    padding-bottom: 100px;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+h1 {
+    /* Двигаем вверх и увеличиваем масштаб ОПТИЧЕСКИ, не трогая другие блоки */
+    transform: translateY(-40px) scale(1.15);
+    margin-bottom: 30px;
+    font-size: 2.5em; /* Оставляем этот размер в покое */
+    color: #00a6ff;
+    -webkit-text-stroke: 1px #00d0ff;
+    text-shadow: 0 0 10px #00d0ff;
+}
+
+.search-container {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    padding: 12px;
+    font-size: 16px;
+    width: 700px; /* Увеличили длину строки */
+    background: #1e1e1e;
+    color: white;
+    border: 1px solid #00d0ff;
+    border-radius: 5px;
+    outline: none;
+}
+
+button {
+    padding: 12px 20px;
+    font-size: 16px;
+    background: #00d0ff; /* Синяя кнопка */
+    color: white; /* Белый текст для контраста */
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #1c6cf0; /* Чуть более светлый синий при наведении мышки */
+    box-shadow: 0 0 10px #00d0ff;
+}
+
+/* --- Затемнение экрана (оверлей) --- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(18, 18, 18, 0.4); /* Полупрозрачный фон, чтобы было видно главные точки */
+    backdrop-filter: blur(3px); /* Легкий блюр всего экрана */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.3s ease;
+    z-index: 1000;
+}
+
+/* Класс для показа окна (остается как был) */
+.modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+#modal-canvas, .modal-bg-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0; /* Кладем поверх размытого фона, но под текст */
+    border-radius: 10px;
+    pointer-events: none;
+}
+
+/* Приподнимаем контент окна, чтобы он был поверх холста */
+.modal-content h2, .modal-content .auth-options {
+    position: relative;
+    z-index: 1;
+}
+
+/* У крестика уже есть position: absolute выше в коде, ему добавляем только z-index */
+.modal-content .close-btn {
+    z-index: 1;
+}
+
+.modal-content {
+    background: rgba(30, 30, 30, 0.4); /* Возвращаем матовое стекло */
+    backdrop-filter: blur(15px); /* Сильное размытие внутри окна */
+    border: 2px solid rgba(0, 208, 255, 0.5); /* Слегка прозрачная рамка */
+
+    box-shadow: 0 0 30px rgba(0, 208, 255, 0.1);
+    border-radius: 10px;
+    padding: 40px 30px;
+    width: 320px;
+    text-align: center;
+    position: relative;
+    transform: translateY(-50px);
+    transition: 0.3s ease;
+
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    overflow: hidden; /* Чтобы точки не вылетали за скругленные углы */
+}
+
+.modal-overlay.active .modal-content {
+    transform: translateY(0);
+}
+
+.modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 40px; /* Отодвинули кнопки от заголовка */
+    color: #00a6ff;
+    font-size: 1.8em;
+}
+
+/* --- Крестик закрытия --- */
+.close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    color: #00d0ff;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.close-btn:hover {
+    color: #00a6ff;
+    text-shadow: 0 0 10px #00a6ff;
+}
+
+/* --- Контейнер для кнопок (для анимации появления) --- */
+.auth-options {
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Увеличили расстояние между кнопками */
+    margin-top: auto; /* Прижимает кнопки к центру/низу */
+    margin-bottom: auto;
+    opacity: 0; /* Изначально скрыты */
+    transform: translateY(20px); /* Немного опущены */
+    transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s; /* Задержка 0.3s после появления окна */
+}
+
+/* Когда окно активно, показываем кнопки */
+.modal-overlay.active .auth-options {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* --- Кнопки Google и Telegram --- */
+.auth-btn {
+    width: 100%;
+    padding: 15px; /* Сделали кнопки побольше */
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 25px; /* Сильно закруглили углы (в виде пилюли) */
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); /* Плавная анимация увеличения и цвета */
+}
+
+/* Специфичные стили для кнопок с полупрозрачностью */
+.auth-btn.google {
+    background: rgba(234, 67, 53, 0.4); /* Полупрозрачный красный */
+    color: #ffcccc; /* Бледный текст, чтобы читался на полупрозрачном фоне */
+    border: 1px solid rgba(234, 67, 53, 0.6);
+}
+
+.auth-btn.google:hover {
+    background: rgba(234, 67, 53, 1); /* 100% непрозрачность */
+    color: white;
+    transform: scale(1.08); /* Увеличиваем кнопку */
+    box-shadow: 0 0 15px rgba(234, 67, 53, 0.7);
+}
+
+.auth-btn.telegram {
+    background: rgba(42, 171, 238, 0.4); /* Полупрозрачный синий */
+    color: #ccefff;
+    border: 1px solid rgba(42, 171, 238, 0.6);
+}
+
+.auth-btn.telegram:hover {
+    background: rgba(42, 171, 238, 1); /* 100% непрозрачность */
+    color: white;
+    transform: scale(1.08); /* Увеличиваем кнопку */
+    box-shadow: 0 0 15px rgba(42, 171, 238, 0.7);
+}
+
+/* --- Живой фон (Узлы и связи) --- */
+#bg-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1; /* Кидаем на самый задний план */
+    pointer-events: none; /* Чтобы фон не блокировал клики по кнопкам сайта */
+}
+
+/* --- Кнопка вызова клавиатуры --- */
+.keyboard-toggle {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(30, 30, 30, 0.6);
+    border: 1px solid #00d0ff;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.2);
+    transition: 0.3s;
+    z-index: 900;
+}
+
+.keyboard-toggle:hover {
+    box-shadow: 0 0 25px #00d0ff;
+    background: rgba(0, 208, 255, 0.2);
+}
+
+.keyboard-toggle .icon {
+    font-size: 28px;
+}
+
+/* --- Сама клавиатура --- */
+.virtual-keyboard {
+    position: fixed;
+    bottom: -400px; /* Спрятана за нижним краем экрана */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 700px; /* По ширине нашей строки поиска */
+    background: rgba(20, 20, 20, 0.85);
+    backdrop-filter: blur(15px); /* Эффект стекла */
+    border: 2px solid #00d0ff;
+    border-bottom: none; /* Убираем нижнюю рамку, она упирается в край */
+    border-radius: 15px 15px 0 0;
+    padding: 25px 20px;
+    box-shadow: 0 -5px 30px rgba(0, 208, 255, 0.2);
+    transition: bottom 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); /* Плавный выезд с легким торможением */
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Класс, который поднимает клавиатуру */
+.virtual-keyboard.active {
+    bottom: 0;
+}
+
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* --- Кнопки клавиатуры --- */
+.key {
+    background: #1e1e1e;
+    color: #00d0ff;
+    border: 1px solid #00a6ff;
+    border-radius: 8px;
+    padding: 15px;
+    font-size: 18px;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.1s;
+    min-width: 45px;
+    text-align: center;
+    box-shadow: inset 0 0 5px rgba(0, 208, 255, 0);
+
+    /* ВОТ ЭТА МАГИЧЕСКАЯ СТРОКА ОТКЛЮЧАЕТ ВЫДЕЛЕНИЕ ТЕКСТА */
+    user-select: none;
+    -webkit-user-select: none; /* Для поддержки старых Safari/Chrome */
+    -moz-user-select: none;    /* Для старого Firefox */
+}
+
+/* Имитация реального нажатия (вдавливается внутрь) */
+.key:active {
+    background: #00d0ff;
+    color: #121212;
+    transform: scale(0.92);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+
+/* --- Спецклавиши --- */
+.special-key {
+    background: rgba(0, 166, 255, 0.15);
+    min-width: 60px; /* Делаем их чуть шире обычных */
+}
+
+/* Пробел должен занимать много места */
+.space-key {
+    width: 250px;
+}
+
+/* Когда нажат Shift, кнопка должна светиться */
+.special-key.active-shift {
+    background: #00d0ff;
+    color: #121212;
+    box-shadow: 0 0 10px #00d0ff;
+}
+
+/* 1. Сдвигаем всё ближе к краям экрана */
+.main-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 70px;
+    background: rgba(18, 18, 18, 0.4);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0, 208, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 25px; /* Было 50px. Сделали меньше, чтобы сдвинуть лого влево */
+    box-sizing: border-box;
+    z-index: 800;
+}
+
+.header-logo {
+    flex: 1;
+    display: flex;
+    align-items: center; /* Выравниваем картинку и текст по центру */
+    gap: 15px; /* Расстояние между картинкой и текстом */
+    font-size: 24px;
+    font-weight: bold;
+    color: #00d0ff;
+    text-shadow: 0 0 8px rgba(0, 208, 255, 0.6);
+    cursor: pointer;
+    font-family: 'Courier New', Courier, monospace;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.header-logo:hover {
+    color: #ffffff;
+    text-shadow: 0 0 15px #00d0ff;
+}
+
+/* Стили самой картинки логотипа */
+.sgk-brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px; /* Слегка скругляем углы квадрата */
+    box-shadow: 0 0 10px rgba(0, 208, 255, 0.4);
+    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Эффект для картинки при наведении на всю кнопку логотипа */
+.header-logo:hover .sgk-brand-icon {
+    box-shadow: 0 0 20px #00d0ff;
+    transform: scale(1.1) rotate(-5deg); /* Легкий наклон как у крутых брендов */
+}
+
+/* --- Ссылки навигации (обновленные) --- */
+.header-nav a {
+    color: #88c0d0; /* Делаем их чуть более приглушенными по умолчанию */
+    text-decoration: none;
+    font-size: 15px; /* Чуть уменьшили размер */
+    font-weight: bold;
+    padding: 8px 16px; /* Добавили внутренние отступы, чтобы было место для фона */
+    border-radius: 8px; /* Слегка закруглили углы */
+    position: relative; /* Нужно для анимации полоски снизу */
+    transition: all 0.3s ease; /* Плавность для всех изменений */
+    background: transparent; /* По умолчанию прозрачные */
+}
+
+/* Эффект при наведении на ссылку */
+.header-nav a:hover {
+    color: #ffffff; /* Текст становится ярче */
+    background: rgba(0, 208, 255, 0.1); /* Появляется легкий неоновый фон */
+    text-shadow: 0 0 8px rgba(0, 208, 255, 0.5); /* Легкое свечение текста */
+}
+
+/* --- Неоновая полоска, которая выезжает снизу --- */
+.header-nav a::after {
+    content: ''; /* Пустой элемент, который мы стилизуем как линию */
+    position: absolute;
+    bottom: 0; /* Прижимаем к низу кнопки */
+    left: 50%; /* Начинаем анимацию из центра */
+    width: 0; /* Изначально линия невидима (ширина 0) */
+    height: 2px; /* Толщина линии */
+    background: #00d0ff; /* Цвет линии */
+    box-shadow: 0 0 8px #00d0ff; /* Свечение линии */
+    transition: all 0.3s ease; /* Плавное выезжание */
+    transform: translateX(-50%); /* Смещаем центр линии точно по центру текста */
+    border-radius: 2px;
+}
+
+/* При наведении полоска растягивается на всю ширину */
+.header-nav a:hover::after {
+    width: 80%; /* Линия занимает 80% ширины кнопки, смотрится аккуратнее */
+}
+
+/* 2. Включаем умные отступы для правого блока кнопок */
+.header-actions {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px; /* Идеально ровное расстояние между всеми кнопками (Поддержка, EN, Вход) */
+}
+
+/* --- Кнопка входа в шапке (остается как была) --- */
+.top-login-btn {
+    padding: 10px 25px;
+    font-size: 14px;
+    background: transparent;
+    color: #00d0ff;
+    border: 1px solid #00d0ff;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.top-login-btn:hover {
+    background: #00d0ff;
+    color: #121212;
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.5);
+}
+
+/* --- Подзаголовок --- */
+.subheadline {
+    color: #88c0d0; /* Слегка приглушенный сине-серый цвет */
+    font-size: 1.1em;
+    margin-top: -60px; /* Чуть подтягиваем вверх к главному заголовку */
+    margin-bottom: 50px;
+    text-align: center;
+    font-family: 'Courier New', Courier, monospace;
+    text-shadow: 0 0 5px rgba(136, 192, 208, 0.3);
+}
+
+/* --- Быстрые теги --- */
+.quick-tags {
+    display: flex;
+    gap: 15px;
+    margin-top: 0; /* Обнулили старый отступ, так как сверху теперь текст */
+    justify-content: center;
+}
+
+.tag {
+    color: #00a6ff;
+    font-size: 14px;
+    padding: 6px 15px;
+    border: 1px solid rgba(0, 208, 255, 0.3); /* Полупрозрачная рамка */
+    border-radius: 20px; /* Закругляем как пилюли */
+    cursor: pointer;
+    transition: 0.2s ease;
+    background: rgba(30, 30, 30, 0.6); /* Полупрозрачный темный фон */
+    backdrop-filter: blur(4px);
+    user-select: none; /* Чтобы текст не выделялся при быстрых кликах */
+}
+
+.tag:hover {
+    background: rgba(0, 208, 255, 0.1); /* Легкая синяя подсветка фона */
+    border-color: #00d0ff; /* Рамка загорается */
+    color: #ffffff; /* Текст становится белым */
+    box-shadow: 0 0 12px rgba(0, 208, 255, 0.5);
+    transform: translateY(-2px); /* При наведении тег слегка подпрыгивает */
+}
+
+/* --- Монолитная ссылка на GitHub --- */
+.github-link {
+    color: #00d0ff;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+/* Подчеркивание висит ТОЛЬКО на слове, не затрагивая точку и иконку */
+.github-text {
+    border-bottom: 1px dashed rgba(0, 208, 255, 0.5);
+    transition: 0.2s ease;
+}
+
+/* При наведении на ЛЮБУЮ часть ссылки всё загорается синхронно */
+.github-link:hover {
+    color: #ffffff;
+}
+
+.github-link:hover .github-text {
+    border-bottom: 1px solid #ffffff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.8);
+}
+
+.github-link:hover .github-icon {
+    filter: drop-shadow(0 0 5px #ffffff);
+}
+
+/* Сама SVG-иконка */
+.github-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+    margin-left: 4px; /* Подвинули левее */
+    margin-top: -3px;
+    transition: 0.2s ease;
+}
+
+/* --- Блок быстрых результатов --- */
+.quick-results-container {
+    width: 95vw; /* Занимает 95% ширины экрана, не создавая пустоты */
+    max-width: 1500px; /* Но при этом не раздувается больше 1500px на огромных мониторах */
+    margin-top: 30px;
+    background: rgba(18, 18, 18, 0.6);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 208, 255, 0.2);
+    border-radius: 12px;
+    padding: 35px 30px; /* Добавили больше воздуха внутри контейнера */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+
+    opacity: 0;
+    transform: translateY(20px);
+    pointer-events: none;
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    display: none;
+}
+
+.quick-results-container.active {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+}
+
+.cards-wrapper {
+    display: flex;
+    flex-direction: row;
+    gap: 30px;
+    align-items: stretch; /* Выравниваем в ровную линию */
+    flex-wrap: wrap;
+}
+
+.result-card {
+    flex: 1;
+    min-width: 300px;
+    background: rgba(30, 30, 30, 0.7);
+    border-top: 3px solid #00a6ff;
+    padding: 35px 25px;
+    border-radius: 8px;
+    transition: 0.2s ease;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    height: 500px; /* СТРОГО 500px */
+    box-sizing: border-box;
+}
+
+/* При наведении */
+.result-card:hover {
+    background: rgba(0, 208, 255, 0.1);
+    border-top-color: #ffffff;
+    box-shadow: 0 4px 15px rgba(0, 208, 255, 0.15);
+    transform: translateY(-5px);
+}
+
+.card-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px; /* Чуть отодвинули звезды от заголовка */
+    margin-bottom: 15px;
+}
+
+.card-header h4 {
+    margin: 0;
+    color: #00d0ff;
+    font-size: 20px; /* Сделали заголовки проектов крупнее */
+    word-break: break-word;
+}
+
+.stars {
+    color: #ffb86c;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.card-desc {
+    color: #cccccc;
+    font-size: 14px;
+    margin: 0 0 20px 0;
+    line-height: 1.5;
+    flex-grow: 1; /* Выталкивает футер с кнопками вниз */
+    overflow: hidden; /* Прячем текст, который не влез в 400px */
+    display: -webkit-box;
+    -webkit-line-clamp: 6; /* Показываем максимум 6 строк */
+    -webkit-box-orient: vertical;
+}
+
+.card-tags {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.card-tags span {
+    color: #88c0d0;
+    font-size: 12px;
+    padding: 4px 10px;
+    background: rgba(18, 18, 18, 0.8);
+    border: 1px solid rgba(136, 192, 208, 0.3);
+    border-radius: 4px;
+}
+
+/* --- Текстовая ссылка "Показать еще" (вместо огромной кнопки) --- */
+.show-more-btn {
+    margin-top: 25px;
+    align-self: center;
+    background: transparent;
+    color: #00a6ff;
+    border: none;
+    padding: 0;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Courier New', Courier, monospace;
+    transition: 0.2s ease;
+    text-transform: none; /* Убрали капс, если он был */
+}
+
+.show-more-btn:hover {
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.8);
+    transform: translateY(-1px);
+    background: transparent; /* Переопределяем старый hover из кнопок */
+    box-shadow: none;
+}
+
+/* --- ПОЛНАЯ СТРАНИЦА РЕЗУЛЬТАТОВ --- */
+.full-results-container {
+    width: 95vw; /* Занимает 95% ширины экрана, не создавая пустоты */
+    max-width: 1500px; /* Но при этом не раздувается больше 1500px на огромных мониторах */
+    margin-top: -10px;
+    display: none; /* Изначально скрыто */
+    flex-direction: column;
+    animation: fadeIn 0.4s ease forwards;
+}
+
+.full-results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    background: rgba(18, 18, 18, 0.6);
+    backdrop-filter: blur(10px);
+    padding: 20px 30px;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 208, 255, 0.2);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.full-results-header h2 {
+    margin: 0;
+    color: #88c0d0;
+    font-size: 22px;
+}
+
+#search-query-display {
+    color: #00d0ff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.5);
+}
+
+.back-btn {
+    background: transparent;
+    color: #88c0d0;
+    border: 1px solid rgba(136, 192, 208, 0.3);
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 15px;
+}
+
+.back-btn:hover {
+    color: #ffffff;
+    border-color: #00d0ff;
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.3);
+    transform: translateX(-5px);
+}
+
+.full-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+    align-items: stretch; /* Выравниваем в ровную линию */
+}
+
+/* Анимация появления */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Вспомогательный класс для скрытия главного экрана */
+.hidden-screen {
+    display: none !important;
+}
+
+/* --- Ссылка добавления проекта внизу сетки --- */
+.submit-project-prompt {
+    text-align: center;
+    margin-top: 50px;
+    padding-bottom: 30px;
+    width: 100%;
+}
+
+#open-submit-modal-btn {
+    color: #00a6ff;
+    font-size: 15px;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    cursor: pointer;
+    border-bottom: 1px dashed rgba(0, 166, 255, 0.5);
+    transition: 0.2s;
+    padding-bottom: 2px;
+}
+
+#open-submit-modal-btn:hover {
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.8);
+    border-bottom: 1px solid #ffffff;
+}
+
+/* --- Окно отправки проекта --- */
+.project-modal {
+    width: 450px; /* Сделали окно чуть шире, чтобы форма нормально влезла */
+}
+
+.submit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    text-align: left;
+    position: relative;
+    z-index: 1; /* Чтобы форма была поверх холста, если он там есть */
+}
+
+.submit-form input,
+.submit-form textarea,
+.submit-form select {
+    width: 100%;
+    background: rgba(18, 18, 18, 0.8);
+    border: 1px solid rgba(0, 208, 255, 0.4);
+    color: #ffffff;
+    padding: 12px 15px;
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    outline: none;
+    transition: 0.2s;
+    box-sizing: border-box;
+}
+
+/* Свечение при клике в поле */
+.submit-form input:focus,
+.submit-form textarea:focus,
+.submit-form select:focus {
+    border-color: #00d0ff;
+    box-shadow: 0 0 10px rgba(0, 208, 255, 0.2);
+    background: rgba(30, 30, 30, 0.9);
+}
+
+.submit-form textarea {
+    resize: vertical; /* Разрешаем тянуть поле только вниз */
+    min-height: 120px;
+}
+
+.submit-form select {
+    appearance: none; /* Убираем стандартную уродливую стрелочку браузера */
+    cursor: pointer;
+}
+
+/* Делаем плейсхолдеры чуть тусклее */
+.submit-form ::placeholder {
+    color: rgba(136, 192, 208, 0.6);
+}
+
+.card-footer {
+    margin-top: auto; /* Жестко прижимает кнопки к нижней границе */
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.card-tags {
+    margin-top: 0; /* Обнуляем старый отступ, теперь за него отвечает футер */
+}
+
+.details-btn {
+    color: #00a6ff;
+    font-size: 13px;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: bold;
+    cursor: pointer;
+    border-bottom: 1px dashed rgba(0, 166, 255, 0.5);
+    transition: 0.2s;
+    padding-bottom: 2px;
+}
+
+.details-btn:hover {
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.8);
+    border-bottom: 1px solid #ffffff;
+}
+
+/* --- Огромное окно подробностей (Дашборд) --- */
+#projectDetailsModal {
+    align-items: flex-start;
+    overflow-y: auto; /* Скролл на темном фоне */
+    padding: 60px 0; /* Оставил отступы только сверху и снизу */
+
+    /* ВОТ ОН, ФИКС БАГА С ЗАДНИМ ФОНОМ */
+    box-sizing: border-box;
+}
+
+/* Кастомный неоновый скроллбар для фона */
+#projectDetailsModal::-webkit-scrollbar {
+    width: 10px;
+}
+#projectDetailsModal::-webkit-scrollbar-track {
+    background: rgba(18, 18, 18, 0.8);
+}
+#projectDetailsModal::-webkit-scrollbar-thumb {
+    background: #00a6ff;
+    border-radius: 5px;
+}
+#projectDetailsModal::-webkit-scrollbar-thumb:hover {
+    background: #00d0ff;
+}
+
+.details-modal {
+    width: 1200px;
+    max-width: 95%; /* Отступ по бокам для узких экранов */
+    height: auto;
+
+    /* ДЕЛАЕМ ОКНО ОЧЕНЬ ВЫСОКИМ (1500px), ЧТОБЫ БЫЛО КУДА ЛИСТАТЬ */
+    min-height: 1500px;
+    margin: 0 auto;
+
+    transform: translateY(20px) !important;
+    top: auto;
+
+    padding: 50px;
+    text-align: left;
+    position: relative;
+}
+
+/* Анимация появления для большого окна */
+.modal-overlay.active .details-modal {
+    transform: translateY(0) !important;
+}
+
+.details-layout {
+    position: relative;
+    z-index: 1; /* Поверх холста с точками */
+    display: block;
+}
+
+.details-layout h2 {
+    font-size: 32px;
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #00d0ff;
+}
+
+/* --- Кастомный скроллбар для модального окна --- */
+.details-layout::-webkit-scrollbar {
+    width: 8px; /* Ширина ползунка */
+}
+.details-layout::-webkit-scrollbar-track {
+    background: rgba(18, 18, 18, 0.5); /* Темная дорожка */
+    border-radius: 4px;
+}
+.details-layout::-webkit-scrollbar-thumb {
+    background: #00a6ff; /* Неоновый синий ползунок */
+    border-radius: 4px;
+}
+.details-layout::-webkit-scrollbar-thumb:hover {
+    background: #00d0ff; /* Светится при наведении */
+}
+
+/* --- Разделитель "или" в окне входа --- */
+.auth-divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: rgba(136, 192, 208, 0.6);
+    font-size: 14px;
+    margin: 5px 0;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+/* Линии слева и справа от текста */
+.auth-divider::before,
+.auth-divider::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid rgba(136, 192, 208, 0.2);
+}
+
+.auth-divider span {
+    padding: 0 15px; /* Отступ от линий до текста */
+}
+
+/* --- Форма входа по почте --- */
+.email-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.email-auth-form input {
+    width: 100%;
+    background: rgba(18, 18, 18, 0.8);
+    border: 1px solid rgba(0, 208, 255, 0.4);
+    color: #ffffff;
+    padding: 14px 15px;
+    border-radius: 8px; /* Сделали углы как у кнопок */
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    outline: none;
+    transition: 0.2s;
+    box-sizing: border-box;
+    text-align: center; /* Текст пишется по центру */
+}
+
+.email-auth-form input:focus {
+    border-color: #00d0ff;
+    box-shadow: 0 0 10px rgba(0, 208, 255, 0.2);
+    background: rgba(30, 30, 30, 0.9);
+}
+
+.auth-btn.email-btn {
+    background: transparent;
+    color: #00d0ff;
+    border: 1px solid #00d0ff;
+    border-radius: 8px; /* Квадратная кнопка для контраста с круглыми Google/TG */
+    padding: 12px;
+}
+
+.auth-btn.email-btn:hover {
+    background: rgba(0, 208, 255, 0.1);
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.4);
+    color: #ffffff;
+    transform: scale(1.02); /* Слегка увеличивается, но не так сильно как главные */
+}
+
+/* --- Шаг 2: Ввод кода --- */
+.email-code-step {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    /* НОВОЕ: Центрируем этот блок по вертикали, как делали с первым шагом */
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.code-instructions {
+    color: rgba(136, 192, 208, 0.8);
+    font-size: 14px;
+    margin: 0 0 5px 0;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+#code-lifetime {
+    color: #00d0ff;
+    font-weight: bold;
+}
+
+/* Красивое поле для 6 цифр (разносим их) */
+#auth-code {
+    width: 100%;
+    background: rgba(18, 18, 18, 0.8);
+    border: 1px solid rgba(0, 208, 255, 0.4);
+    color: #ffffff;
+    padding: 15px;
+    border-radius: 8px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 28px;
+    letter-spacing: 12px; /* Разносим цифры, чтобы выглядело как отдельные ячейки */
+    text-align: center;
+    outline: none;
+    transition: 0.2s;
+    box-sizing: border-box;
+}
+
+#auth-code:focus {
+    border-color: #00d0ff;
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.4);
+}
+
+/* Заблокированная кнопка (Универсальная) */
+.auth-btn.disabled {
+    background: rgba(30, 30, 30, 0.6) !important; /* Темно-серый полупрозрачный фон */
+    border-color: #444 !important; /* Тусклая рамка */
+    color: #666 !important; /* Темный текст */
+    cursor: not-allowed;
+    box-shadow: none !important;
+}
+
+/* Убиваем любые эффекты при наведении на заблокированную кнопку */
+.auth-btn.disabled:hover {
+    background: rgba(30, 30, 30, 0.6) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    color: #666 !important;
+}
+
+/* --- Пасхалка: Прыгающий Гитхаб --- */
+.jumping-github {
+    width: 45px;
+    height: 45px;
+    /* НОВОЕ: Увеличили отступ, чтобы коту было куда прыгать */
+    margin-top: 35px;
+    color: #00d0ff;
+    cursor: pointer;
+    animation: jump 1.2s infinite;
+    transform-origin: bottom center;
+}
+
+.jumping-github svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 8px rgba(0, 208, 255, 0.5));
+}
+
+/* Реалистичный прыжок как у мячика (Squash & Stretch) */
+@keyframes jump {
+    0%, 100% { transform: translateY(0) scale(1.25, 0.75); } /* Удар о землю: сплющен в лепешку */
+    10%      { transform: translateY(-5px) scale(0.9, 1.1); }  /* Отрыв: вытягивается вверх */
+    50%      { transform: translateY(-25px) scale(1, 1); }     /* Пик: зависает в нормальной форме */
+    90%      { transform: translateY(-5px) scale(0.9, 1.1); }  /* Падение: вытягивается от скорости */
+}
+
+/* Анимация желе (работает по клику) */
+.jelly-anim {
+    animation: jelly 0.6s ease-out !important;
+}
+
+@keyframes jelly {
+    0% { transform: scale3d(1, 1, 1); }
+    30% { transform: scale3d(1.3, 0.7, 1); } /* Сильно сплющило от клика */
+    40% { transform: scale3d(0.7, 1.3, 1); } /* Отскочило вверх */
+    50% { transform: scale3d(1.15, 0.85, 1); }
+    65% { transform: scale3d(0.95, 1.05, 1); }
+    75% { transform: scale3d(1.05, 0.95, 1); }
+    100% { transform: scale3d(1, 1, 1); }
+}
+
+/* 4. Чиним кнопку EN */
+.lang-toggle-btn {
+    background: transparent !important;
+    color: rgba(136, 192, 208, 0.8);
+    border: none;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    /* УБРАЛИ margin-right */
+    padding: 0;
+    transition: 0.2s ease;
+}
+
+.lang-toggle-btn:hover {
+    background: transparent !important; /* Чтобы при наведении фон не возвращался */
+    box-shadow: none; /* Убираем глобальное свечение квадратом */
+    color: #00d0ff;
+    text-shadow: 0 0 10px #00d0ff;
+    transform: scale(1.1);
+}
+
+/* --- Специфичные стили для GitHub --- */
+.auth-btn.github {
+    background: rgba(36, 41, 46, 0.6); /* Темно-серый фирменный цвет GitHub */
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.auth-btn.github:hover {
+    background: rgba(36, 41, 46, 1);
+    color: white;
+    transform: scale(1.08);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.4); /* Белое свечение */
+}
+
+/* --- Контейнер дисклеймера --- */
+.disclaimer-container {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    z-index: 100;
+}
+
+/* Сам текст (Идеально чистый, без пунктира) */
+.search-disclaimer {
+    color: rgba(136, 192, 208, 0.5);
+    font-size: 11px;
+    margin: 0;
+    text-align: center;
+    font-family: 'Courier New', Courier, monospace;
+    letter-spacing: 0.5px;
+    transition: color 0.2s ease;
+    cursor: help;
+    border-bottom: none; /* Жестко убиваем рамку */
+    text-decoration: none; /* Убиваем стандартное подчеркивание */
+}
+
+.search-disclaimer:hover {
+    color: rgba(0, 208, 255, 0.8);
+}
+
+/* --- Всплывающее окно (Discord style) --- */
+.disclaimer-tooltip {
+    position: absolute;
+    top: 100%; /* Вылезает ровно под текстом */
+    left: 50%;
+    transform: translateX(-50%) translateY(10px); /* Смещено чуть вниз для анимации выезда */
+    width: 320px;
+    background: rgba(20, 20, 25, 0.95); /* Плотный темный фон */
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 208, 255, 0.3);
+    border-radius: 8px;
+    padding: 15px;
+    color: #cdd6f4;
+    text-align: left;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+
+    opacity: 0; /* Изначально прозрачное */
+    visibility: hidden;
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Стрелочка, указывающая на текст (хвостик) */
+.disclaimer-tooltip::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 0 6px 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent rgba(0, 208, 255, 0.5) transparent;
+}
+
+/* Заголовки и текст внутри подсказки */
+.disclaimer-tooltip h4 {
+    margin: 0 0 8px 0;
+    color: #00d0ff;
+    font-size: 14px;
+}
+
+.disclaimer-tooltip p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #88c0d0;
+}
+
+/* Магия: при наведении на контейнер, окно плавно появляется и выезжает наверх */
+.disclaimer-container:hover .disclaimer-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(5px);
+}
+
+/* --- Технологический стек (Языки) --- */
+.lang-bar {
+    width: 100%;
+    height: 12px;
+    background: rgba(18, 18, 18, 0.8);
+    border-radius: 6px;
+    display: flex;
+    overflow: hidden;
+    border: 1px solid rgba(0, 208, 255, 0.2);
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    margin-bottom: 20px;
+}
+
+.lang-segment {
+    height: 100%;
+    transition: width 1s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.lang-segment:hover {
+    filter: brightness(1.3);
+}
+
+.lang-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: center;
+}
+
+.lang-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #cdd6f4;
+    background: rgba(30, 30, 30, 0.6);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(136, 192, 208, 0.2);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.lang-color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor; /* Светится тем же цветом, что и сам кружок */
+}
+
+/* 3. Убираем старый margin, который всё ломал */
+.support-toggle-btn {
+    background: transparent;
+    color: rgba(136, 192, 208, 0.8);
+    border: 1px solid rgba(136, 192, 208, 0.3);
+    border-radius: 6px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    /* УБРАЛИ margin-right */
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.2s ease;
+}
+
+.support-toggle-btn:hover {
+    color: #00d0ff;
+    border-color: #00d0ff;
+    background: rgba(0, 208, 255, 0.1);
+    box-shadow: 0 0 10px rgba(0, 208, 255, 0.4);
+    transform: translateY(-1px);
+}
+
+/* --- Фикс для окна поддержки (Размер и позиция) --- */
+#supportModal .modal-content {
+    min-height: 290px;
+    width: 380px;
+    padding-bottom: 70px; /* Увеличили отступ, чтобы влезла большая иконка */
+}
+
+/* Перехватываем стандартную анимацию и поднимаем окно выше центра */
+#supportModal.active .modal-content {
+    transform: translateY(-50px) !important;
+}
+
+/* Убираем лишние отступы у кнопок */
+#supportModal .auth-options {
+    margin-top: 15px !important;
+    margin-bottom: 0 !important;
+}
+
+/* --- Крутящийся GitHub снизу --- */
+.support-github-spinner {
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    margin-left: -20px; /* Центрируем половину новой ширины (40 / 2) */
+    width: 40px; /* Увеличили размер */
+    height: 40px; /* Увеличили размер */
+    color: #00d0ff; /* Тот самый яркий цвет от кнопки Найти */
+    z-index: 10;
+    animation: spinGitHub 4s linear infinite;
+}
+
+.support-github-spinner svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 10px rgba(0, 208, 255, 0.8)); /* Усилили неоновое свечение */
+}
+
+@keyframes spinGitHub {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* --- Подсвеченная центральная ссылка (Топ софты) --- */
+.header-nav #nav-top-soft {
+    font-size: 17px; /* Чуть крупнее остальных */
+    color: #00d0ff; /* Яркий цвет по умолчанию */
+    text-shadow: 0 0 8px rgba(0, 208, 255, 0.5); /* Легкое свечение */
+    margin: 0 15px; /* Слегка раздвигаем соседние ссылки */
+    padding: 8px 16px; /* Возвращаем стандартный отступ для выезжающей линии */
+}
+
+.header-nav #nav-top-soft:hover {
+    color: #ffffff;
+    text-shadow: 0 0 15px #00d0ff; /* Усиливаем свечение при наведении */
+    transform: translateY(-2px);
+}
+
+/* Линия выезжает как у всех, но она будет ярче */
+.header-nav #nav-top-soft::after {
+    box-shadow: 0 0 12px #00d0ff;
+}
+
+/* --- Плавающая кнопка "Добавить проект" --- */
+.floating-add-btn {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    height: 60px;
+    width: 60px; /* Изначально круглая */
+    background: rgba(30, 30, 30, 0.6);
+    border: 1px solid #00d0ff;
+    border-radius: 30px; /* Делает идеальный круг/овал */
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 17px; /* Идеально центрирует иконку 24px в кнопке 60px */
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 208, 255, 0.2);
+    transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    z-index: 900;
+    overflow: hidden; /* Прячем текст, пока кнопка круглая */
+    box-sizing: border-box;
+    color: #00d0ff;
+}
+
+.floating-add-btn:hover {
+    width: 220px; /* Раздвигаем кнопку влево */
+    background: rgba(0, 208, 255, 0.2);
+    box-shadow: 0 0 25px #00d0ff;
+}
+
+.plus-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0; /* Не даем иконке сплющиться */
+    transition: transform 0.4s ease, color 0.4s ease;
+}
+
+/* При наведении плюсик красиво поворачивается на 90 градусов и белеет */
+.floating-add-btn:hover .plus-icon {
+    transform: rotate(90deg);
+    color: #ffffff;
+}
+
+.floating-add-text {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap; /* Запрещаем тексту переноситься на новую строку */
+    opacity: 0;
+    margin-left: 12px;
+    transform: translateX(15px); /* Текст немного смещен вправо изначально */
+    transition: all 0.3s ease;
+}
+
+.floating-add-btn:hover .floating-add-text {
+    opacity: 1;
+    transform: translateX(0); /* Текст выезжает на свое место */
+    transition-delay: 0.1s; /* Легкая задержка, чтобы кнопка успела чуть раздвинуться */
+}
+
+/* --- Выравнивание навигации после обертки --- */
+.header-nav {
+    display: flex;
+    align-items: center;
+}
+
+/* Контейнер для ссылки и тултипа */
+.nav-item-container {
+    position: relative;
+    display: inline-block;
+}
+
+/* Сам тултип */
+.nav-tooltip {
+    position: absolute;
+    top: 150%; /* Сдвигаем вниз под кнопку */
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    width: 260px;
+    background: rgba(20, 20, 25, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 208, 255, 0.3);
+    border-radius: 8px;
+    padding: 12px 15px;
+    color: #88c0d0;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    z-index: 1000;
+    pointer-events: none; /* Чтобы тултип не перекрывал клики */
+}
+
+/* Неоновый хвостик, указывающий на кнопку */
+.nav-tooltip::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 0 6px 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent rgba(0, 208, 255, 0.5) transparent;
+}
+
+/* Анимация при наведении на контейнер */
+.nav-item-container:hover .nav-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* --- Версия сайта (Слева снизу) --- */
+.version-container {
+    position: fixed;
+    bottom: 25px;
+    left: 25px;
+    z-index: 800;
+}
+
+.site-version {
+    color: rgba(136, 192, 208, 0.4);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    font-weight: bold;
+    user-select: none;
+    transition: all 0.3s ease;
+    cursor: help; /* Курсор-вопросик, намекающий на подсказку */
+}
+
+.version-container:hover .site-version {
+    color: #00d0ff;
+    text-shadow: 0 0 10px rgba(0, 208, 255, 0.6);
+}
+
+/* Окно подсказки (выезжает вверх) */
+.version-tooltip {
+    position: absolute;
+    bottom: 150%; /* Сдвигаем окно выше текста версии */
+    left: 0; /* Выравниваем по левому краю */
+    width: 290px;
+    background: rgba(20, 20, 25, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 208, 255, 0.3);
+    border-radius: 8px;
+    padding: 12px 15px;
+    color: #88c0d0;
+    font-size: 12px;
+    line-height: 1.5;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+
+    /* Скрыто по умолчанию */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px); /* Изначально чуть опущено вниз */
+    transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+    pointer-events: none;
+}
+
+/* Неоновый хвостик снизу */
+.version-tooltip::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 20px; /* Хвостик ровно над надписью v1.0.0 */
+    border-width: 6px 6px 0 6px;
+    border-style: solid;
+    border-color: rgba(0, 208, 255, 0.5) transparent transparent transparent;
+}
+
+/* Анимация при наведении */
+.version-container:hover .version-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0); /* Всплывает на свое место */
+}
