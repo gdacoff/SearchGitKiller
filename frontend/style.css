@@ -342,7 +342,7 @@ button:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 25px; /* Было 50px. Сделали меньше, чтобы сдвинуть лого влево */
+    padding: 0 25px;
     box-sizing: border-box;
     z-index: 800;
 }
@@ -985,7 +985,7 @@ button:hover {
     gap: 12px;
     align-items: center;
     width: 100%;
-    /* НОВОЕ: Центрируем этот блок по вертикали, как делали с первым шагом */
+    /* Центрирование по вертикали */
     margin-top: auto;
     margin-bottom: auto;
 }
@@ -1045,7 +1045,7 @@ button:hover {
 .jumping-github {
     width: 45px;
     height: 45px;
-    /* НОВОЕ: Увеличили отступ, чтобы коту было куда прыгать */
+    /* Отступ сверху для анимации */
     margin-top: 35px;
     color: #00d0ff;
     cursor: pointer;
@@ -1298,10 +1298,10 @@ button:hover {
     position: absolute;
     bottom: 15px;
     left: 50%;
-    margin-left: -20px; /* Центрируем половину новой ширины (40 / 2) */
-    width: 40px; /* Увеличили размер */
-    height: 40px; /* Увеличили размер */
-    color: #00d0ff; /* Тот самый яркий цвет от кнопки Найти */
+    margin-left: -20px;
+    width: 40px;
+    height: 40px;
+    color: #00d0ff;
     z-index: 10;
     animation: spinGitHub 4s linear infinite;
 }

@@ -178,10 +178,8 @@ Do not use JSON arrays [] anywhere. Do not include markdown code blocks.`, repo.
 				continue
 			}
 
-			// Ищем ключи для этой категории в нашей мапе. Если нет — берем пустую строку.
 			categorySlang := CategorySEO[projectData.Category]
 
-			// Векторизатор съест название, описания и наши ЖЕСТКИЕ категорийные ключи.
 			fullText := fmt.Sprintf("%s. %s %s. Теги: %s %s. Ключевые слова: %s. Категория: %s",
 				repo.Name, projectData.DescRu, projectData.DescEn, projectData.TagsRu, projectData.TagsEn, categorySlang, projectData.Category)
 
@@ -192,7 +190,6 @@ Do not use JSON arrays [] anywhere. Do not include markdown code blocks.`, repo.
 			}
 			vectorJSON, _ := json.Marshal(vector)
 
-			// Пишем projectData.Category в колонку category, и categorySlang в колонку slang
 			_, err = db.Exec(`INSERT INTO projects (name, description, desc_en, tags, tags_en, category, link, vector, slang, status) 
 							  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
 				repo.Name, projectData.DescRu, projectData.DescEn, projectData.TagsRu, projectData.TagsEn, projectData.Category, repo.HTMLURL, string(vectorJSON), categorySlang)

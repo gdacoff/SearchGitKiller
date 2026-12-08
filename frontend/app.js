@@ -11,8 +11,7 @@ if ('serviceWorker' in navigator) {
             .catch(err => console.error('Ошибка регистрации Service Worker:', err));
     });
 }
-// 1. Получаем список сохраненных проектов из памяти
-// ТЕПЕРЬ ХРАНИМ ВЕСЬ ОБЪЕКТ ЦЕЛИКОМ, ЧТОБЫ МОЖНО БЫЛО ЕГО ОТРИСОВАТЬ
+// 1. Получение списка сохраненных проектов из localStorage
 function getFavorites() {
     let favs = JSON.parse(localStorage.getItem('sgk_favorites') || '[]');
     // Защита от багов: если в памяти остались старые сохранения (только ссылки), сбрасываем их
@@ -121,7 +120,6 @@ function renderCards(projects, containerId, limit = null) {
 
         const card = document.createElement('div');
         card.className = 'result-card';
-        // НОВОЕ: Добавляем ID проекта прямо на саму карточку
         card.setAttribute('data-id', globalIndex);
 
         card.innerHTML = `
@@ -691,7 +689,7 @@ showMoreBtn.addEventListener('click', () => {
     document.querySelector('.full-results-header h2').childNodes[0].nodeValue = t.resultsTitle;
     queryDisplay.textContent = searchInput.value;
 
-    // === НОВОЕ: ГЕНЕРИРУЕМ ВСЕ КАРТОЧКИ В СЕТКУ ===
+    // Генерация карточек в сетку
     renderCards(window.currentProjects, 'full-cards-wrapper');
 
     // 5. Скроллим в самый верх
@@ -874,7 +872,7 @@ loginModal.addEventListener('click', (event) => {
     }
 });
 
-// Окно добавления проекта (найди свой старый код логики этого окна и замени на это)
+// Окно добавления проекта
 const submitCanvas = document.getElementById('submit-modal-canvas');
 openSubmitBtn.addEventListener('click', () => {
     submitModal.classList.add('active');
@@ -893,7 +891,7 @@ submitModal.addEventListener('click', (event) => {
     }
 });
 
-// НОВОЕ: Открываем окно кликом по плавающей кнопке-плюсику
+// Открытие окна по плавающей кнопке
 if (floatingAddBtn) {
     floatingAddBtn.addEventListener('click', () => {
         submitModal.classList.add('active');
@@ -977,7 +975,6 @@ async function openDashboard(project) {
     // =================================================
 
     const leftCol = document.querySelector('.details-layout > div > div:nth-child(1)');
-// ... дальше идет старый код
     const rightColH3 = document.querySelector('.details-layout > div > div:nth-child(2) h3');
     if (rightColH3) rightColH3.innerHTML = `👎 ${t.dashConsTitle}`;
 
@@ -1009,7 +1006,6 @@ async function openDashboard(project) {
                 let issues = [];
                 let releases = [];
 
-                // НОВЫЙ FETCH: Тянем языки
                 try {
                     const langRes = await fetch(`/api/github?path=${encodeURIComponent(`repos/${owner}/${repo}/languages`)}`);
                     if (langRes.ok) languages = await langRes.json();
@@ -1332,10 +1328,7 @@ closeDetailsBtn.addEventListener('click', () => {
     if (window.liveChartTimer) clearInterval(window.liveChartTimer);
 });
 
-// --- Логика авторизации по почте и пасхалки ---
-// (Дальше идет старый код)
-
-// --- Логика авторизации по почте и пасхалки ---
+// --- Авторизация по почте ---
 
 const emailAuthForm = document.getElementById('emailAuthForm');
 const emailCodeStep = document.getElementById('emailCodeStep');
@@ -1355,7 +1348,7 @@ let resendTimer;
 emailAuthForm.addEventListener('submit', (e) => {
     e.preventDefault(); // Не даем странице обновиться
 
-    // НОВОЕ: Прячем весь контейнер с соцсетями и почтой разом (это уберет дыру)
+    // Скрываем контейнер выбора способа входа
     authOptionsContainer.style.display = 'none';
 
     // Показываем второй шаг с вводом кода
@@ -1403,7 +1396,7 @@ function startTimers() {
         resendWait--;
         resendCodeBtn.textContent = currentAppLang === 'ru' ? `Отправить еще раз (${resendWait}с)` : `Resend Code (${resendWait}s)`;
     }, 1000);
-} // <--- ВОТ ЭТУ ЗАКРЫВАЮЩУЮ СКОБКУ Я ЗАБЫЛ!!! ВСТАВЬ ЕЁ СЮДА!
+}
 
 // Клик по кнопке "Отправить еще раз"
 resendCodeBtn.addEventListener('click', () => {
@@ -1426,7 +1419,7 @@ resendCodeBtn.addEventListener('click', () => {
         // 3. Запускаем желе
         jellyGithub.classList.add('jelly-anim');
 
-        // 4. НОВОЕ: Ждем 600мс (пока идет желе) и снимаем класс, чтобы вернулся прыжок
+        // Снимаем класс анимации после завершения (600мс)
         jellyTimeout = setTimeout(() => {
             jellyGithub.classList.remove('jelly-anim');
         }, 600);
@@ -1438,7 +1431,7 @@ resendCodeBtn.addEventListener('click', () => {
 
     const translations = {
         ru: {
-            logo: "SGK - Проф.ГитХаб Поиск", // <--- НОВОЕ
+            logo: "SGK - Проф.ГитХаб Поиск",
             nav1: "О проекте", nav2: "Топ софты", nav3: "Документация",
             loginBtn: "Вход", loginTitle: "Вход в систему",
             loginGoogle: "Вход через Google", loginTg: "Вход через Telegram (Недоступно)", or: "или",
@@ -1455,7 +1448,7 @@ resendCodeBtn.addEventListener('click', () => {
             catDef: "Выберите категорию (обязательно)", cat1: "VPN / Прокси", cat2: "OSINT",
             cat3: "Обход блокировок", cat4: "Скрипты / Утилиты", cat5: "Другое",
             projLink: "Ссылка (обязательно)", projSubmit: "Отправить на рассмотрение",
-            detailsDesc: "Здесь в будущем будет огромный дашборд из твоей базы на Go: графики аптайма, таблица плюсов и минусов, список поддерживаемых платформ, ссылки на исходники и статистика коммитов.",
+            detailsDesc: "Дашборд проекта: графики релизов, анализ активности, стек технологий, ссылки на исходники и статистика.",
             cardDetails: "Подробнее ➔", spaceBtn: "Пробел", langBtn: "EN",
             btnGo: "Перейти ➔", btnDash: "Дашборд 📊",
             profTitle: "Ваш профиль", profOut: "Выйти из аккаунта", profSent: "📥 Отправлено проектов: ", profFav: "⭐ В избранном: ", emailHidden: "Email скрыт настройками GitHub",
@@ -1478,7 +1471,7 @@ resendCodeBtn.addEventListener('click', () => {
             ttVersion: "Проект находится в стадии бета-тестирования. Сейчас на сайте могут встречаться баги и мелкие недоработки, но мы каждый день развиваем поиск, исправляем ошибки и делаем наш проект лучше!",
         },
         en: {
-            logo: "SGK - Pro.GitHub Search", // <--- НОВОЕ
+            logo: "SGK - Pro.GitHub Search",
             nav1: "About", nav2: "Top Software", nav3: "Docs",
             loginBtn: "Login", loginTitle: "System Login",
             loginGoogle: "Login via Google", loginTg: "Login via Telegram (Offline)", or: "or",
@@ -1525,7 +1518,6 @@ resendCodeBtn.addEventListener('click', () => {
         currentAppLang = lang;
         const t = translations[lang];
 
-        // НОВОЕ: Переводим логотип
         const logoEl = document.getElementById('home-logo-text');
         if (logoEl) logoEl.textContent = t.logo;
 
@@ -1627,7 +1619,7 @@ resendCodeBtn.addEventListener('click', () => {
         const langBtnEl = document.getElementById('langToggleBtn');
         if (langBtnEl) langBtnEl.textContent = t.langBtn;
 
-        // Синхронизация с твоей виртуальной клавиатурой!
+        // Синхронизация с виртуальной клавиатурой
         document.getElementById('key-space').textContent = t.spaceBtn;
         if (typeof currentLang !== 'undefined' && currentLang !== lang) {
             currentLang = lang;
@@ -1684,7 +1676,7 @@ function onTelegramAuth(user) {
     console.log("Данные от Telegram:", user);
     // user содержит: id, first_name, last_name, username, photo_url, auth_date, hash
 
-    // Отправляем эти данные на твой Go-бэкенд для проверки
+    // Отправка данных на Go-бэкенд для проверки
     fetch('/api/auth/telegram', {
         method: 'POST',
         headers: {

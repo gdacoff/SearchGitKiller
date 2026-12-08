@@ -14,18 +14,20 @@ import (
 )
 
 func main() {
-	// Загружаем ключи из твоего .env
-	godotenv.Load()
-	botToken := os.Getenv("TG_BOT_TOKEN")
-	adminChatIDStr := os.Getenv("TG_CHAT_ID")
-
 	if err := godotenv.Load(); err != nil {
 		log.Println("Внимание: ошибка чтения .env файла:", err)
 	}
+	botToken := os.Getenv("TG_BOT_TOKEN")
+	adminChatIDStr := os.Getenv("TG_CHAT_ID")
 
-	// Укажи свой порт от локального прокси
-	proxyURL, _ := url.Parse("https://sub.ritmvpn.org/29R-WjKhBL0jkApS")
-	client := &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxyURL)}}
+	client := &http.Client{}
+	if proxyStr := os.Getenv("TG_PROXY_URL"); proxyStr != "" {
+		proxyURL, err := url.Parse(proxyStr)
+		if err != nil {
+			log.Fatal("❌ Некорректный TG_PROXY_URL:", err)
+		}
+		client.Transport = &http.Transport{Proxy: http.ProxyURL(proxyURL)}
+	}
 
 	bot, err := tgbotapi.NewBotAPIWithClient(botToken, tgbotapi.APIEndpoint, client)
 
@@ -41,7 +43,7 @@ func main() {
 	u.Timeout = 60
 	updates := bot.GetUpdatesChan(u)
 
-	// Регулярка для вытаскивания ID из твоего чата
+	// Извлечение ID пользователя из пересланного обращения
 	re := regexp.MustCompile(`ID:\s*(\d+)`)
 
 	for update := range updates {
@@ -53,7 +55,6 @@ func main() {
 
 		// === ЛОГИКА АДМИНА ===
 		if msg.Chat.ID == adminID {
-			// Если ты ответил (Reply) на сообщение бота
 			if msg.ReplyToMessage != nil {
 				matches := re.FindStringSubmatch(msg.ReplyToMessage.Text)
 				if len(matches) > 1 {
@@ -84,14 +85,12 @@ func main() {
 
 		// Юзер прислал текст (баг-репорт или вопрос)
 		if msg.Text != "" {
-			// Отправляем тебе красивую карточку с его запросом
 			adminText := fmt.Sprintf("📩 <b>Новое обращение в ТП</b>\nОт: @%s\nID: %d\n\n<b>Сообщение:</b>\n%s", msg.From.UserName, msg.From.ID, msg.Text)
 			adminMsg := tgbotapi.NewMessage(adminID, adminText)
 			adminMsg.ParseMode = "HTML"
 
 			_, err := bot.Send(adminMsg)
 			if err == nil {
-				// Успокаиваем юзера, что всё ок
 				bot.Send(tgbotapi.NewMessage(msg.Chat.ID, "✅ <i>Сообщение отправлено. Ожидайте ответа...</i>\n\n(Обычно мы отвечаем в течение пары часов)"))
 			}
 		}

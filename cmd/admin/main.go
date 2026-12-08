@@ -116,7 +116,7 @@ func getEmbeddingAdmin(text string) ([]float32, error) {
 	return result.Embedding, nil
 }
 
-// === ВШИТЫЙ КРАСИВЫЙ ИНТЕРФЕЙС ===
+// Встроенный интерфейс модерации
 const adminHTML = `
 <!DOCTYPE html>
 <html lang="ru">
@@ -210,7 +210,7 @@ const adminHTML = `
             line-height: 1.4;
         }
 
-        /* Особое поле для сленга (если понадобится вернуть) */
+        /* Поле для сленга */
         .input-slang { border-color: rgba(249, 226, 175, 0.5); }
         .input-slang:focus { border-color: #f9e2af; box-shadow: 0 0 10px rgba(249, 226, 175, 0.3); }
 

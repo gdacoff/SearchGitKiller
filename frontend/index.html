@@ -44,7 +44,7 @@
         </div>
     </nav>
     <div class="header-actions">
-        <!-- НОВОЕ: Кнопка поддержки -->
+        <!-- Кнопка поддержки -->
         <button id="supportBtnToggle" class="support-toggle-btn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -53,12 +53,10 @@
         </button>
 
         <button id="langToggleBtn" class="lang-toggle-btn">EN</button>
-        <!-- ... старые кнопки Вход и Профиль ... -->
 
-        <!-- Старая кнопка входа -->
         <button id="loginBtn" class="top-login-btn">Вход</button>
 
-        <!-- НОВОЕ: Скрытая кнопка профиля с аватаркой (ИСПРАВЛЕНО) -->
+        <!-- Кнопка профиля с аватаркой -->
         <button id="profileBtn" class="top-login-btn" style="display: none; align-items: center; gap: 10px; padding: 6px 15px;">
             <img id="header-avatar" src="" style="width: 28px; height: 28px; border-radius: 50%; border: 1px solid #00d0ff;">
             <span id="header-name" style="font-size: 15px; font-weight: bold;">Имя</span>
@@ -70,7 +68,6 @@
 <!-- Темный фон и само окно авторизации (изначально скрыто) -->
 <div id="loginModal" class="modal-overlay">
     <div class="modal-content"> <!-- ОКНО НАЧИНАЕТСЯ ЗДЕСЬ -->
-        <!-- Новый холст специально для окна -->
         <canvas id="modal-canvas"></canvas>
 
         <span id="closeModal" class="close-btn">&times;</span>
@@ -167,7 +164,7 @@
             <button class="auth-btn google" id="supportSiteBtn">Прямо на сайте (Скоро)</button>
         </div>
 
-        <!-- НОВОЕ: Крутящийся значок GitHub в самом низу -->
+        <!-- Значок GitHub -->
         <div class="support-github-spinner">
             <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.6.113.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.814 1.102.814 2.222v3.293c0 .319.192.694.801.576C20.565 21.795 24 17.298 24 12c0-6.627-5.373-12-12-12z"/>
@@ -184,7 +181,6 @@
 
         <span id="closeSubmitModal" class="close-btn">&times;</span>
         <h2>Добавить проект</h2>
-        <!-- ... остальная форма без изменений ... -->
 
         <form id="submitProjectForm" class="submit-form">
             <input type="text" id="proj-name" placeholder="Название проекта (обязательно)" required>
@@ -239,7 +235,7 @@
 
             <div id="versions-table-container" style="width: 100%; margin-top: 20px; opacity: 0; transform: translateY(20px); transition: all 0.8s ease;"></div>
 
-            <!-- НОВЫЙ БЛОК: Технологический стек -->
+            <!-- Технологический стек -->
             <h3 id="lang-title" style="color: #88c0d0; text-align: center; margin-top: 50px; opacity: 0; transition: 0.5s;">Технологический стек</h3>
             <div id="languages-container" style="width: 100%; margin-bottom: 30px; opacity: 0; transform: translateY(20px); transition: all 0.8s ease; display: flex; flex-direction: column; align-items: center;">
 
@@ -248,7 +244,7 @@
                     <canvas id="langChart"></canvas>
                 </div>
 
-                <!-- Легенда (оставляем старую) -->
+                <!-- Легенда -->
                 <div class="lang-legend" id="lang-legend"></div>
             </div>
         </div> <!-- ЗАКРЫВАЕМ details-layout ЗДЕСЬ, ПОСЛЕ ЯЗЫКОВ -->
@@ -291,7 +287,7 @@
     <span class="tag">#security</span>
 </div>
 
-<!-- НОВЫЙ БЛОК: Быстрые результаты (плиткой) -->
+<!-- Быстрые результаты -->
 <div id="quick-results" class="quick-results-container">
     <h3 class="results-title">Лучшие совпадения:</h3>
 
@@ -328,7 +324,7 @@
     <span class="icon">⌨️</span>
 </div>
 
-<!-- НОВОЕ: Плавающая кнопка "Добавить проект" (Справа снизу) -->
+<!-- Плавающая кнопка добавления проекта -->
 <button id="floating-add-btn" class="floating-add-btn">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="plus-icon">
         <line x1="12" y1="5" x2="12" y2="19"></line>
